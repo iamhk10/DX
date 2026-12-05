@@ -11,14 +11,12 @@ android {
         applicationId = "com.glassdepth.app"
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
     }
 
     // Release signing is optional: if KEYSTORE_FILE is set (CI secrets or your shell),
     // the real keystore is used. Otherwise the debug key is used so the build never fails.
-    // IMPORTANT: pick ONE signing key from your first public release and never change it,
-    // otherwise users cannot update the app over the old APK.
     val keystorePath: String? = System.getenv("KEYSTORE_FILE")
     signingConfigs {
         if (keystorePath != null && File(keystorePath).exists()) {
