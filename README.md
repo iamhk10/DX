@@ -1,60 +1,35 @@
-# GlassDepth
+# GlassDepth v2.0 (Glass Widgets + DepthX Studio)
 
-Free, ad-free Android app (Kotlin, Android 12+) with two things in one:
+Free, offline, ad-free Android app (Kotlin, Android 12+) rebuilt with an AMOLED dark glass UI, standalone Glass Widgets (no KWGT required), and a full-screen DepthX Live Wallpaper Studio.
 
-1. **Glass widgets** (clock, date, battery) that work on their own. No KWGT, no other app.
-2. **Depth live wallpaper**: pick a photo, the subject is cut out on your phone, a glass clock sits behind the subject, and everything shifts when you tilt the phone.
+## What's New in v2.0
 
-Everything runs on-device. No server, no accounts, no ads.
+1. **AMOLED Dark 3-Tab UI (`SETTINGS` · `WIDGETS` · `WALLPAPERS`)**
+   - Pitch-black `#08080A` dark theme with purple `#7C5CFF` active pill navigation and frosted dark cards.
+   - Live widget search bar, circular wallpaper category filters, and global color/transparency settings.
+2. **8 Standalone Glass Widgets (No KWGT Needed)**
+   - **Glass Digital Clock** (bold wide 4×2 & two-tone stacked split 2×2)
+   - **Glass Analog Clock** (crisp dark glass dial with 60 ticks & native ticking hands)
+   - **Glass Date & Day** (calendar tile)
+   - **Glass Segmented Battery** ("Standard Level" + 5 vertical capsule segments + live %)
+   - **Glass Search & Lens Pill** (quick web search & camera lens bar)
+   - **Glass Custom Apps Dock** (5 vibrant circular quick-launch buttons)
+   - **Glass Motivation Quote** (bold poster typography, tap on home screen to cycle quotes)
+   - **Glass Quick Note** (ruled dark glass note card with in-app note editor)
+3. **DepthX Live Wallpaper Studio (`DepthStudioActivity`)**
+   - 12 built-in procedural wallpapers across **Depth**, **Abstract**, **Stock**, and **Glass** categories — including 6 Depth presets with built-in foreground cutouts that work out-of-the-box.
+   - **5 Depth Clock Typography Styles**: Tall Fade (`0230`), Stacked Split (`02` / `30`), Bold Poster, Retro Outline, and Frosted Glass Card.
+   - Customizable clock colors, date formats (`31 Jan 2026`, `31/01/2026`, `FRIDAY, JAN 31`, Hidden), clock height, scale, and 3D gyro parallax tilt.
+   - Pick any custom photo from your gallery for on-device ML Kit subject cutout depth.
+4. **Global Glass & Color Settings**
+   - Real-Time Updates toggle, 7 global accent color swatches, Transparent Color (wallpaper-matched blurred glass) toggle, Blur / Frost / Corner Radius sliders, Reset & Save.
 
-> **Status:** v1.0 source. It was written without an Android SDK available, so it has **not been compiled or run on a phone yet**. Expect to fix a few small build errors on the first build. See "First build" below.
+## Build APK
 
-## First build (pick one)
+### A) Android Studio
+1. Open this folder in Android Studio (`File > Open`) and let Gradle sync finish.
+2. Connect an Android 12+ phone (API 31+) and click **Run**, or use `Build > Build APK(s)`.
 
-### A) Android Studio (easiest)
-1. Install Android Studio (free).
-2. `File > Open` and choose this folder. Let Gradle sync finish.
-3. Plug in your phone (USB debugging on) and press Run, or use `Build > Build APK(s)`.
-4. The APK is in `app/build/outputs/apk/`.
-
-### B) GitHub Actions (free, no PC setup)
-1. Create a GitHub repo and push this folder to the `main` branch.
-2. Open the repo > Actions > "Build APK" > Run workflow.
-3. When it finishes, download the `GlassDepth-apk` artifact and install the APK on your phone.
-
-## Signing (do this before you share the APK with anyone)
-Without a keystore the APK is signed with a debug key. Updates only install over an older version if both were signed with the **same key**, so pick your key now and never lose it.
-
-```
-keytool -genkeypair -v -keystore glassdepth.jks -alias glassdepth -keyalg RSA -keysize 2048 -validity 10000
-```
-
-For GitHub Actions add these repository secrets: `KEYSTORE_B64` (output of `base64 -w0 glassdepth.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
-For a local build set the environment variables `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` and run `./gradlew assembleRelease`.
-
-Keep a backup of the `.jks` file somewhere safe. It is in `.gitignore` on purpose.
-
-## How it works
-
-| Part | File | What it does |
-| --- | --- | --- |
-| Photo import | `WallpaperStore.kt` | Decodes the picked photo, crops it to your screen shape, stores it privately |
-| Subject cutout | `SubjectCutout.kt` | ML Kit subject segmentation, runs on the phone |
-| Live wallpaper | `DepthWallpaperService.kt` | 3 layers (photo, glass clock, subject) with gyro tilt, about 30 fps, only draws while visible |
-| Glass look | `GlassRenderer.kt` | Blurred crop of the wallpaper + frost + sheen + rim light |
-| Widgets | `Widgets.kt` | Clock, date, battery. Time uses `TextClock`, so the widget does not wake the phone |
-| Widget setup | `WidgetConfigActivity.kt` | Blur, frost, corner, and X/Y position so the glass lines up with the wallpaper |
-| Main screen | `MainActivity.kt` | 3-step flow: photo, wallpaper, widgets |
-
-### Widget and wallpaper matching
-Android does not tell a widget where it sits on the home screen. So each widget uses the saved wallpaper photo, takes a crop from the spot you set with the **Position X / Y** sliders, and blurs it. Move the sliders until the preview matches your home screen. This is a close match, not a pixel-perfect one, and it can drift if you change launcher grid size or scroll between pages.
-
-### Known limits (v1.0)
-- Depth comes from a subject cutout (2 layers), not a full depth map.
-- The ML Kit model is downloaded once by Google Play services, so phones without Play services will get a flat photo (no depth) but everything else still works.
-- Some phone makers (Xiaomi, Realme, Samsung battery savers) may delay widget updates or stop the wallpaper. Set the app's battery usage to "Unrestricted" if that happens.
-- If the tilt motion feels reversed, change `signX` / `signY` at the top of `DepthEngine` in `DepthWallpaperService.kt` to `-1f`.
-- Library versions (AGP 8.7.3, Kotlin 2.0.21, ML Kit subject segmentation 16.0.0-beta1) were chosen without a test build. If Gradle sync complains, let Android Studio suggest the nearest working version.
-
-## Ideas for next versions
-Weather widget (Open-Meteo, free), lock-screen support, tap ripple on the glass, downloadable wallpaper packs from GitHub Releases, true depth map for smoother 3D.
+### B) GitHub Actions (No PC Setup)
+1. Push this folder to a GitHub repository (`main` branch).
+2. Open **Actions > Build APK > Run workflow** and download the `GlassDepth-apk` artifact.
