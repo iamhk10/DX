@@ -4,12 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -18,20 +14,14 @@ import android.os.Handler
 import android.os.Looper
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.exp
 
 /**
- * Layers, back to front:
- *   1. photo           (moves least)
- *   2. glass clock     (moves a bit more, shows a magnified blurred copy of the photo inside)
- *   3. subject cutout  (moves most, so the clock really sits behind it)
- *
- * Battery notes: nothing runs while the wallpaper is hidden, drawing is capped at ~30 fps,
- * and a frame is only drawn when the tilt changed or the minute changed.
+ * DepthX Live Wallpaper Engine (3 layers, back to front):
+ *   1. Background wallpaper (moves least)
+ *   2. Live Depth Clock rendered via DepthClockRenderer (moves medium)
+ *   3. Subject Cutout foreground (moves most, occluding the clock for true depth)
  */
 class DepthWallpaperService : WallpaperService() {
 
@@ -39,7 +29,6 @@ class DepthWallpaperService : WallpaperService() {
 
     inner class DepthEngine : Engine(), SensorEventListener {
 
-        // If the depth motion feels inverted on your phone, flip these to -1f.
         private val signX = 1f
         private val signY = 1f
 
@@ -56,10 +45,15 @@ class DepthWallpaperService : WallpaperService() {
         private var loadedStamp = -1L
 
         private var clockOn = true
-        private var clockY = 30
-        private var parallax = 60
+        private var depthEnabled = true
+        private var clockStyle = DepthClockStyle.TALL_CONDENSED
+        private var clockColor = Color.WHITE
+        private var dateFormat = DepthDateFormat.CLEAN_DMY
+        private var clockY = 38
+        private var clockScale = 62
+        private var parallax = 65
+        private var realtime = true
 
-        // tilt state, all in -1..1
         private var angX = 0f
         private var angY = 0f
         private var lastNs = 0L
@@ -76,41 +70,21 @@ class DepthWallpaperService : WallpaperService() {
         private var dateText = ""
 
         private val bgBase = RectF()
-        private val lensRect = RectF()
-        private val glassRect = RectF()
-        private val glassPath = Path()
-        private var glassRadius = 0f
-
         private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
-        private val tintPaint = Paint().apply { color = Color.argb(46, 255, 255, 255) }
-        private val sheenPaint = Paint()
-        private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-        }
-        private val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(220, 255, 255, 255)
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-        }
 
         private val frame = object : Runnable {
             override fun run() {
                 if (!visible) return
                 stepAndDraw()
-                handler.postDelayed(this, FRAME_MS)
+                handler.postDelayed(this, if (realtime) FRAME_MS else FRAME_MS_SAVER)
             }
         }
-
-        // ---------- lifecycle ----------
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height)
             w = width
             h = height
-            layout()
+            bgBase.set(-0.05f * w, -0.05f * h, 1.05f * w, 1.05f * h)
             needsRedraw = true
             if (visible) draw()
         }
@@ -147,90 +121,42 @@ class DepthWallpaperService : WallpaperService() {
             super.onDestroy()
         }
 
-        // ---------- data ----------
-
         private fun reloadIfNeeded() {
             val ctx = applicationContext
             clockOn = Prefs.clockOn(ctx)
+            depthEnabled = Prefs.depthEnabled(ctx)
+            clockStyle = Prefs.clockStyle(ctx)
+            clockColor = Prefs.clockColor(ctx)
+            dateFormat = Prefs.dateFormat(ctx)
             clockY = Prefs.clockY(ctx)
+            clockScale = Prefs.clockScale(ctx)
             parallax = Prefs.parallax(ctx)
+            realtime = Prefs.realtimeUpdates(ctx)
 
             val stamp = WallpaperStore.stamp(ctx)
             if (stamp != loadedStamp || bg == null) {
                 loadedStamp = stamp
-                val b = WallpaperStore.loadBackground(ctx) ?: GlassRenderer.fallbackGradient(540, 1200)
-                bg = b
-                fg = WallpaperStore.loadForeground(ctx)
-                blurred = GlassRenderer.blur(b, 70)
+                val savedBg = WallpaperStore.loadBackground(ctx)
+                if (savedBg != null) {
+                    bg = savedBg
+                    fg = WallpaperStore.loadForeground(ctx)
+                } else {
+                    // Default out-of-the-box Crimson GT depth preset
+                    val (presetBg, presetFg) = WallpaperPresets.renderPreset(WallpaperPresets.ALL.first(), 720, 1600)
+                    bg = presetBg
+                    fg = presetFg
+                }
+                blurred = bg?.let { GlassRenderer.blur(it, 70) }
             }
-            layout()
             needsRedraw = true
         }
 
         private fun refreshTexts(now: Long) {
             val is24 = android.text.format.DateFormat.is24HourFormat(this@DepthWallpaperService)
-            val date = Date(now)
-            timeText = SimpleDateFormat(if (is24) "HH:mm" else "h:mm", Locale.getDefault()).format(date)
-            dateText = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(date)
+            timeText = DepthClockRenderer.formatTime(now, is24)
+            dateText = DepthClockRenderer.formatDate(now, dateFormat)
             lastMinute = now / 60000L
         }
-
-        // ---------- geometry ----------
-
-        private fun layout() {
-            if (w == 0 || h == 0) return
-            val wf = w.toFloat()
-            val hf = h.toFloat()
-
-            // photo is drawn a bit larger than the screen so it can slide without showing edges
-            bgBase.set(-0.05f * wf, -0.05f * hf, 1.05f * wf, 1.05f * hf)
-
-            val gw = wf * 0.80f
-            val gh = wf * 0.46f
-            val cy = (hf * clockY / 100f).coerceIn(gh / 2f, hf - gh / 2f)
-            glassRect.set((wf - gw) / 2f, cy - gh / 2f, (wf + gw) / 2f, cy + gh / 2f)
-            glassRadius = gw * 0.10f
-            glassPath.reset()
-            glassPath.addRoundRect(glassRect, glassRadius, glassRadius, Path.Direction.CW)
-
-            // lens: the blurred photo inside the glass is slightly magnified around its centre
-            val gx = glassRect.centerX()
-            val gy = glassRect.centerY()
-            val lens = 1.06f
-            lensRect.set(
-                gx + (bgBase.left - gx) * lens,
-                gy + (bgBase.top - gy) * lens,
-                gx + (bgBase.right - gx) * lens,
-                gy + (bgBase.bottom - gy) * lens
-            )
-
-            sheenPaint.shader = LinearGradient(
-                glassRect.left, glassRect.top, glassRect.right, glassRect.bottom,
-                intArrayOf(
-                    Color.argb(90, 255, 255, 255),
-                    Color.argb(0, 255, 255, 255),
-                    Color.argb(26, 255, 255, 255)
-                ),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            rimPaint.strokeWidth = maxOf(2f, wf * 0.003f)
-            rimPaint.shader = LinearGradient(
-                glassRect.left, glassRect.top, glassRect.right, glassRect.bottom,
-                intArrayOf(
-                    Color.argb(190, 255, 255, 255),
-                    Color.argb(26, 255, 255, 255),
-                    Color.argb(110, 255, 255, 255)
-                ),
-                null,
-                Shader.TileMode.CLAMP
-            )
-            timePaint.textSize = gh * 0.48f
-            timePaint.setShadowLayer(gh * 0.04f, 0f, gh * 0.012f, Color.argb(70, 0, 0, 0))
-            datePaint.textSize = gh * 0.11f
-        }
-
-        // ---------- sensor ----------
 
         private fun startSensor() {
             val sm = this@DepthWallpaperService.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -251,8 +177,6 @@ class DepthWallpaperService : WallpaperService() {
             if (lastNs != 0L) {
                 val dt = (now - lastNs) / 1_000_000_000f
                 if (dt in 0f..0.2f) {
-                    // Integrate angular speed, but let it fade back to centre (~1 s). This hides
-                    // gyro drift and makes the image settle by itself when the phone is still.
                     val decay = exp(-dt / 0.9f)
                     angX = (angX + event.values[1] * dt) * decay
                     angY = (angY + event.values[0] * dt) * decay
@@ -262,8 +186,6 @@ class DepthWallpaperService : WallpaperService() {
             }
             lastNs = now
         }
-
-        // ---------- drawing ----------
 
         private fun stepAndDraw() {
             curX += (targetX - curX) * 0.25f
@@ -290,8 +212,7 @@ class DepthWallpaperService : WallpaperService() {
             var locked: Canvas? = null
             try {
                 locked = holder.lockHardwareCanvas()
-            } catch (e: Exception) {
-                // surface went away between the check and the lock; skip this frame
+            } catch (_: Exception) {
             }
             val canvas = locked ?: return
             try {
@@ -313,57 +234,47 @@ class DepthWallpaperService : WallpaperService() {
 
             canvas.drawColor(Color.BLACK)
 
-            // 1) photo
+            // 1) Background layer
             canvas.save()
             canvas.translate(bgX, bgY)
             canvas.drawBitmap(photo, null, bgBase, bitmapPaint)
             canvas.restore()
 
-            // 2) glass clock
-            if (clockOn) drawGlass(canvas, bgX, bgY, clockX, clockYOff)
-
-            // 3) subject in front
-            fg?.let {
-                canvas.save()
-                canvas.translate(fgX, fgY)
-                canvas.drawBitmap(it, null, bgBase, bitmapPaint)
-                canvas.restore()
+            // 2) Live Depth Clock layer
+            if (clockOn) {
+                DepthClockRenderer.drawClock(
+                    canvas = canvas,
+                    w = w.toFloat(),
+                    h = h.toFloat(),
+                    style = clockStyle,
+                    color = clockColor,
+                    dateFormat = dateFormat,
+                    clockYPct = clockY,
+                    clockScalePct = clockScale,
+                    blurredBg = blurred,
+                    timeText = timeText,
+                    dateText = dateText,
+                    bgOffsetX = bgX,
+                    bgOffsetY = bgY,
+                    clockOffsetX = clockX,
+                    clockOffsetY = clockYOff
+                )
             }
-        }
 
-        private fun drawGlass(canvas: Canvas, bgX: Float, bgY: Float, cx: Float, cy: Float) {
-            val blur = blurred
-            // glass body: clip to the rounded rect, then draw the photo copy the way the photo moves
-            canvas.save()
-            canvas.translate(cx, cy)
-            canvas.clipPath(glassPath)
-            if (blur != null) {
-                canvas.translate(bgX - cx, bgY - cy)
-                canvas.drawBitmap(blur, null, lensRect, bitmapPaint)
-                canvas.translate(cx - bgX, cy - bgY)
+            // 3) Subject cutout foreground layer
+            if (depthEnabled) {
+                fg?.let {
+                    canvas.save()
+                    canvas.translate(fgX, fgY)
+                    canvas.drawBitmap(it, null, bgBase, bitmapPaint)
+                    canvas.restore()
+                }
             }
-            canvas.drawRect(glassRect, tintPaint)
-            canvas.drawRect(glassRect, sheenPaint)
-            canvas.restore()
-
-            // rim and text move with the glass
-            canvas.save()
-            canvas.translate(cx, cy)
-            val inset = rimPaint.strokeWidth / 2f
-            canvas.drawRoundRect(
-                glassRect.left + inset, glassRect.top + inset,
-                glassRect.right - inset, glassRect.bottom - inset,
-                glassRadius - inset, glassRadius - inset, rimPaint
-            )
-            val fm = timePaint.fontMetrics
-            val timeBaseline = glassRect.centerY() - (fm.ascent + fm.descent) / 2f - glassRect.height() * 0.08f
-            canvas.drawText(timeText, glassRect.centerX(), timeBaseline, timePaint)
-            canvas.drawText(dateText, glassRect.centerX(), glassRect.bottom - glassRect.height() * 0.16f, datePaint)
-            canvas.restore()
         }
     }
 
     companion object {
-        private const val FRAME_MS = 33L // about 30 fps
+        private const val FRAME_MS = 33L
+        private const val FRAME_MS_SAVER = 66L
     }
 }

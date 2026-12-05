@@ -9,9 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 
 /**
- * Opens when a widget is added (and from "reconfigure"). The user tunes the glass and,
- * with X/Y, tells us where the widget sits on the home screen so the frosted crop lines up
- * with the wallpaper.
+ * Per-widget configuration screen opened when placing or reconfiguring any GlassDepth widget.
  */
 class WidgetConfigActivity : AppCompatActivity() {
 
@@ -72,13 +70,24 @@ class WidgetConfigActivity : AppCompatActivity() {
 
     private fun renderPreview() {
         val size = GlassRenderer.sizeFor(this, widgetId)
-        preview.setImageBitmap(GlassRenderer.glassCard(this, size, currentStyle()))
+        val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)
+        val provider = info?.provider?.className.orEmpty()
+        val gs = currentStyle()
+        val bmp = when {
+            provider.endsWith("BatteryWidget") -> GlassRenderer.batteryCard(this, size, gs, 75, false)
+            provider.endsWith("AnalogClockWidget") -> GlassRenderer.analogDialCard(this, size, gs)
+            provider.endsWith("SearchWidget") -> GlassRenderer.searchPillCard(this, size, gs)
+            provider.endsWith("AppDockWidget") -> GlassRenderer.appDockCard(this, size, gs)
+            provider.endsWith("QuoteWidget") -> GlassRenderer.quoteCard(this, size, gs, Prefs.quoteIndex(this))
+            provider.endsWith("NoteWidget") -> GlassRenderer.noteCard(this, size, gs, Prefs.noteText(this))
+            else -> GlassRenderer.glassCard(this, size, gs)
+        }
+        preview.setImageBitmap(bmp)
     }
 
     private fun save() {
         Prefs.saveWidgetStyle(this, widgetId, currentStyle())
 
-        // Ask the provider to redraw this widget (onUpdate is not sent when a configure screen exists)
         val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)
         if (info != null) {
             val update = Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
