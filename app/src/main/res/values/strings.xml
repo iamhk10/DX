@@ -1,47 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">GlassDepth</string>
-    <string name="tagline">Glass widgets and depth wallpapers. Free, no ads, all on your phone.</string>
 
-    <string name="step1_title">1 · Pick a photo</string>
-    <string name="step1_body">Choose any photo. The subject is cut out on your device and nothing is uploaded.</string>
-    <string name="btn_pick">Choose photo</string>
-    <string name="status_idle">No photo yet</string>
-    <string name="status_processing">Cutting out the subject…</string>
-    <string name="status_ready_depth">Ready. Subject found, depth effect is on.</string>
-    <string name="status_ready_flat">Ready. No clear subject found, so this photo will be flat.</string>
-    <string name="status_failed">Could not read this photo. Try another one.</string>
+    <!-- Bottom Navigation -->
+    <string name="nav_settings">SETTINGS</string>
+    <string name="nav_widgets">WIDGETS</string>
+    <string name="nav_wallpapers">WALLPAPERS</string>
 
-    <string name="step2_title">2 · Set the live wallpaper</string>
-    <string name="step2_body">The glass clock sits behind your subject and shifts as you tilt the phone.</string>
-    <string name="label_clock_on">Show glass clock</string>
-    <string name="label_clock_y">Clock height</string>
-    <string name="label_parallax">Tilt strength</string>
-    <string name="btn_apply">Set live wallpaper</string>
+    <!-- Headers -->
+    <string name="header_widgets">GLASS WIDGETS</string>
+    <string name="header_wallpapers">WALLPAPERS</string>
+    <string name="header_settings">SETTINGS</string>
 
-    <string name="step3_title">3 · Add widgets</string>
-    <string name="step3_body">After adding a widget, use its sliders to line the glass up with your wallpaper.</string>
-    <string name="btn_clock">Clock</string>
-    <string name="btn_date">Date</string>
-    <string name="btn_battery">Battery</string>
-    <string name="pin_unsupported">Your launcher cannot add widgets from here. Long-press the home screen and open Widgets.</string>
+    <!-- Widgets Tab -->
+    <string name="search_widgets_hint">Search widgets</string>
+    <string name="cat_clocks">CLOCKS</string>
+    <string name="cat_battery">BATTERY</string>
+    <string name="cat_apps">APPS &amp; SEARCH</string>
+    <string name="cat_quotes_notes">QUOTES &amp; NOTES</string>
+    <string name="btn_add_widget">+ Add</string>
+    <string name="btn_edit_note">Edit Note</string>
+    <string name="pin_unsupported">Your launcher cannot pin widgets directly. Long-press the home screen and open Widgets → GlassDepth.</string>
+    <string name="widget_added_hint">Opening launcher widget pin dialog…</string>
 
-    <string name="footer">Free forever. No ads. No accounts.</string>
+    <!-- Widget Labels -->
+    <string name="widget_clock_label">Glass Digital Clock</string>
+    <string name="widget_analog_label">Glass Analog Clock</string>
+    <string name="widget_date_label">Glass Date &amp; Day</string>
+    <string name="widget_battery_label">Glass Segmented Battery</string>
+    <string name="widget_search_label">Glass Search &amp; Lens</string>
+    <string name="widget_dock_label">Glass Custom Apps Dock</string>
+    <string name="widget_quote_label">Glass Motivation Quote</string>
+    <string name="widget_note_label">Glass Quick Note</string>
 
-    <string name="widget_clock_label">Glass clock</string>
-    <string name="widget_date_label">Glass date</string>
-    <string name="widget_battery_label">Glass battery</string>
+    <string name="standard_level">Standard Level</string>
     <string name="charging">Charging</string>
-    <string name="on_battery">On battery</string>
+    <string name="on_battery">Standard Level</string>
+    <string name="default_note_text">Woke up early &amp; refreshed\nWork / study with focus\nLight workout or walk\nPlan tomorrow before sleep</string>
+    <string name="note_dialog_title">Edit Glass Note</string>
+    <string name="note_dialog_hint">One item per line…</string>
+    <string name="btn_cancel">Cancel</string>
 
-    <string name="wallpaper_desc">Glass clock behind your photo\'s subject, with tilt depth.</string>
+    <!-- Wallpapers & Depth Studio -->
+    <string name="cat_wp_depth">Depth</string>
+    <string name="cat_wp_abstract">Abstract</string>
+    <string name="cat_wp_stock">Stock</string>
+    <string name="cat_wp_glass">Glass</string>
+    <string name="btn_pick_custom_photo">Pick Photo (AI Depth Cutout)</string>
+    <string name="status_processing">Cutting out subject on-device…</string>
+    <string name="status_ready_depth">AI Depth Cutout Active</string>
+    <string name="status_ready_flat">Flat Photo Mode (No foreground subject found)</string>
+    <string name="status_failed">Could not load this image. Try another photo.</string>
 
-    <string name="cfg_title">Widget glass</string>
-    <string name="cfg_hint">Move X and Y until the preview matches the spot where this widget sits on your home screen.</string>
+    <string name="studio_title">DepthX Studio</string>
+    <string name="studio_clock_style">Clock Style</string>
+    <string name="studio_clock_color">Clock Color</string>
+    <string name="studio_date_style">Date Format</string>
+    <string name="studio_clock_height">Clock Height</string>
+    <string name="studio_clock_scale">Clock Size</string>
+    <string name="studio_parallax">3D Tilt Depth</string>
+    <string name="studio_depth_toggle">Depth Subject Layer</string>
+    <string name="studio_apply_wallpaper">Apply Live Wallpaper</string>
+    <string name="studio_custom_photo">Own Photo</string>
+    <string name="wallpaper_desc">DepthX live clock behind subject with gyro parallax and glass styling.</string>
+
+    <!-- Settings Tab -->
+    <string name="settings_banner_title">GlassDepth Studio</string>
+    <string name="settings_banner_body">All Glass Widgets &amp; DepthX Wallpapers unlocked. 100% free, offline, and ad-free.</string>
+    <string name="settings_realtime_title">Real-Time Updates</string>
+    <string name="settings_realtime_desc">Keep widgets &amp; depth parallax smoothly updated</string>
+    <string name="settings_color_title">Color Settings</string>
+    <string name="settings_color_desc">Choose global accent color for widgets and studio</string>
+    <string name="settings_transparent_title">Transparent Color</string>
+    <string name="settings_transparent_desc">Match frosted glass backdrop to your active wallpaper</string>
+    <string name="settings_blur">Glass Blur</string>
+    <string name="settings_frost">Frost Opacity</string>
+    <string name="settings_corner">Corner Radius</string>
+    <string name="btn_reset">Reset</string>
+    <string name="btn_save">Save</string>
+    <string name="settings_saved">Settings saved &amp; widgets refreshed</string>
+    <string name="settings_reset">Settings reset to defaults</string>
+
+    <!-- Widget Config Activity -->
+    <string name="cfg_title">Customize Glass Widget</string>
+    <string name="cfg_hint">Adjust glass blur, frost, corners, and X/Y position (used when Transparent Color is enabled).</string>
     <string name="cfg_blur">Blur</string>
     <string name="cfg_tint">Frost</string>
     <string name="cfg_corner">Corner</string>
     <string name="cfg_x">Position X</string>
     <string name="cfg_y">Position Y</string>
-    <string name="btn_save">Save</string>
 </resources>

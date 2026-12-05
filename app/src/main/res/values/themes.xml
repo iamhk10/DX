@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.GlassDepth" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/accent</item>
+        <item name="colorPrimary">@color/accent_purple</item>
         <item name="colorOnPrimary">@color/on_accent</item>
-        <item name="android:windowBackground">@drawable/bg_screen</item>
-        <item name="android:statusBarColor">@color/screen_top</item>
-        <item name="android:navigationBarColor">@color/screen_bottom</item>
+        <item name="colorSecondary">@color/accent_purple_light</item>
+        <item name="android:windowBackground">@color/amoled_bg</item>
+        <item name="android:statusBarColor">@color/amoled_bg</item>
+        <item name="android:navigationBarColor">@color/nav_bar_bg</item>
     </style>
 </resources>

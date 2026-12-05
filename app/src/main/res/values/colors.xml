@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_background">#101A3A</color>
-    <color name="screen_top">#0B1020</color>
-    <color name="screen_mid">#1B1038</color>
-    <color name="screen_bottom">#0D3B4A</color>
-    <color name="accent">#7CE7FF</color>
-    <color name="on_accent">#00232B</color>
+    <color name="ic_background">#0C0C10</color>
+    <color name="amoled_bg">#08080A</color>
+    <color name="surface_dark">#131317</color>
+    <color name="surface_card">#1A1A20</color>
+    <color name="surface_elevated">#23232B</color>
+    <color name="card_stroke">#2C2C36</color>
+    <color name="nav_bar_bg">#0E0E12</color>
+
+    <color name="accent_purple">#7C5CFF</color>
+    <color name="accent_purple_soft">#2E254F</color>
+    <color name="accent_purple_light">#A78BFA</color>
+    <color name="on_accent">#FFFFFF</color>
+
+    <color name="swatch_purple">#7C5CFF</color>
+    <color name="swatch_yellow">#FACC15</color>
+    <color name="swatch_cyan">#38BDF8</color>
+    <color name="swatch_pink">#EC4899</color>
+    <color name="swatch_green">#22C55E</color>
+    <color name="swatch_orange">#F97316</color>
+    <color name="swatch_white">#FFFFFF</color>
+
     <color name="text_primary">#FFFFFFFF</color>
-    <color name="text_secondary">#B3FFFFFF</color>
+    <color name="text_secondary">#9EA0AE</color>
+    <color name="text_muted">#686A78</color>
 </resources>
