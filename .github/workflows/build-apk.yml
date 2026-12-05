@@ -16,11 +16,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - uses: android-actions/setup-android@v3
+
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Make gradlew executable
-        run: chmod +x gradlew
-
+      # Optional: if you add the secrets below, the APK is signed with YOUR key.
+      # Without them the APK is signed with the debug key (fine for testing).
       - name: Decode keystore (optional)
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
